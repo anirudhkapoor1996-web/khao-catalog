@@ -388,7 +388,11 @@ def main():
             d["allergens"] = [a for a in ORDER if a in set(d.get("allergens", [])) | set(r["allergens"])]
             if not r["jain"]:
                 d["jain"] = False
-            d["gf"] = r["gf"]; d["halal"] = r["halal"]; d["kosher"] = r["kosher"]
+            # 30 Nov 2026: stricter only. A stored value that is already stricter (set by the Claude
+            # safety pass or a person) is never relaxed back to the rules' value.
+            rank = {"yes": 0, "if": 1, "no": 2}
+            for k in ("gf", "halal", "kosher"):
+                d[k] = r[k] if rank[r[k]] >= rank.get(d.get(k), 0) else d[k]
             d["dietWhy"] = {k: v[:4] for k, v in r["why"].items() if k != "allergens" and v}
             # a dish marked veg/vegan whose ingredient is definitely animal (no "x/y" or "x or y" choice) is corrected
             sure = lambda t: not re.search(r"/| or ", t.split(" | ")[-1])

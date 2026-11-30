@@ -1,0 +1,58 @@
+# Claude read 30 Nov 2026: words in the steps that are NOT an ingredient of the dish as written
+PHL-V-0-3-001 !fish # dried fish is a side served at the table, not in the porridge
+FND-V-AREPA !chicken,beef # optional tip: broth instead of water
+FND-V-CREAMYTOMATOSO !sausage # side of sausage rolls, not in the soup
+FND-V-DOMINICAMASTIF !lard # shortening or lard - shortening listed first
+FND-V-POLISHDOUGHNUT !lard # oil or lard for frying
+FND-V-FIGGYDUFF !rum # sauce of your choice
+FND-V-FRENCHLENTILSW !chicken # optional chicken stock tip
+FND-V-JAPANESEGOHANR !dashi # water, or dashi as an option
+FND-V-MUSTARDCHAMP !fish # serving idea: on a fish pie
+FND-NV-SATEE !pork # pork is one of several meat options; halal stays if
+FND-V-AUSSIEBURGERS !wine # a glass of wine on the side
+FND-V-AUTHENTICNORWE !sausages # dough rolled into sausage shapes
+FND-V-WALNUTROLLGUVA !sausages # dough shape
+FND-V-CHALLAH !sausages # dough shape
+IND-V-0-3-027 !garlic # garlic chutney is one serving option
+MAR-V-0-4-001 !onion # onion stuffing is an option
+FND-E-CLEARSOUPWITHS !chives # parsley or chives garnish
+# --- Claude read of every dish, 30 Nov 2026 ---
+n40 O0 # basil pesto is made with garlic
+n42 +fish # pad thai is seasoned with fish sauce
+n105 J0 # mixed veg in bisi bele bath usually carrot, potato or beans with onion
+n124 RENAME Red curry paste >> Vegetarian red curry paste # shop red curry paste usually has shrimp paste
+n136 RENAME Kimchi >> Vegan kimchi # most kimchi is made with fish sauce or salted shrimp
+n211 RENAME Pav >> Vegan pav # bakery pav often has milk
+n212 RENAME Pav >> Vegan pav # bakery pav often has milk
+n388 RENAME Paratha >> Oil-cooked paratha # parathas are often cooked in ghee
+n391 RENAME Cannoli shells >> Vegetarian cannoli shells # classic shells are made with lard
+n491 RENAME Bread >> Vegan bread # sliced bread often has milk solids
+n513 RENAME Granola >> Vegan granola # most granola is bound with honey
+n576 +dairy V0 # jalebi batter is fermented with curd and fried in ghee
+n713 RENAME Instant noodles >> Vegan instant noodles # most instant noodle seasonings have milk, egg or meat
+n724 RENAME Burger bun >> Vegan burger bun # most buns have milk or egg
+n728 RENAME Burger bun >> Vegan burger bun # most buns have milk or egg
+n771 RENAME Parotta >> Vegan parotta # Kerala parotta dough is often made with egg and milk
+n852 RENAME Paratha >> Oil-cooked paratha # parathas are often cooked in ghee
+n866 RENAME Curry roux >> Vegan Japanese curry roux # most curry roux blocks have milk or meat fat
+n963 +mustard # Salsa Lizano contains mustard
+TUR-V-0-2-001 !cheese # white cheese is a serving idea, not in the bread
+NIG-V-2-3-001 !bread # bread is a side
+MAL-V-1-2-001 !milk # coconut milk or milk to serve, the vegan choice is given
+n1041 RENAME Wheat noodles >> Eggless wheat noodles # many wheat noodles are made with egg
+ESP-V-0-2-001 !egg,eggs,bread # bread or a fried egg is a serving choice
+KOR-V-0-2-001 !milk # soy milk made from the beans
+LEV-V-1-3-001 !yogurt # yogurt or salad to serve
+GRK-V-0-2-002 !bread # bread on the side
+n1119 !bread # bread on the side
+n1172 !broth,stock # the chickpeas' own cooking liquid
+n1173 !bread # bread on the side
+FND-V-BANANADENFORNO !cream # ice cream to serve, optional
+n1808 !milk # vegetable milk, named in the ingredients
+n2205 RENAME Bread slices (white or brown) >> Vegan bread slices (white or brown) # sliced bread often has milk solids
+FND-V-JAMONWILDGARLI D=nonveg H=no K=no # jamon iberico is pork
+IND-V-1-3-276 !wheat # compares the dough to wheat dough
+KOR-V-0-2-001 !broth,stock # soy broth from the beans
+FND-V-AREPA !broth,stock # water is used; broth was an optional tip
+n343 !broth,stock # the rasam itself is the broth
+JPN-V-0-3-001 !broth,stock # kombu and shiitake dashi is listed
