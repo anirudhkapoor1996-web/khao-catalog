@@ -29,6 +29,8 @@ jobs:
         run: python3 harvest.py --selftest
       - name: Find new recipes and grow the feed
         run: python3 harvest.py --catalog catalog.json
+      - name: Claude's stricter-only rules and fixes on the whole feed (refuses any weaker label)
+        run: python3 library/add_recipes.py --apply-fixes
       - name: Publish if the feed changed
         run: |
           if git diff --quiet catalog.json; then

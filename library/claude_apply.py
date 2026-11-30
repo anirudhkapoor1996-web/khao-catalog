@@ -5,7 +5,7 @@
      D=egg|nonveg G=if|no L=if|no H=if|no K=if|no).
 Asserts monotone: no allergen removed, no flag loosened. Writes catalog + report.
 Usage: claude_apply.py catalog.json fixes.txt out_catalog.json report.json"""
-import json, re, sys
+import json, os, re, sys
 RANK = {'yes': 0, 'if': 1, 'no': 2}
 DRANK = {'veg': 0, 'egg': 1, 'nonveg': 2}
 SAFE_FLOUR = r"(rice|corn|gram|chickpea|besan|tapioca|almond|coconut|buckwheat|kuttu|singhara|rajgira|millet|jowar|bajra|ragi|potato|arrowroot|oat)\s*(flour|atta)|cornflour|cornstarch"
@@ -109,6 +109,10 @@ IGN = {}
 REN = {}
 def main(cat, fixes, out, rep):
     c = json.load(open(cat)); R = c['recipes']; by = {x['id']: x for x in R}
+    # Only a dish Claude actually read (listed in claude_reviewed.txt) or wrote (CLD- ids) is stamped claude-v1.
+    # Every other dish still gets these stricter-only rules, stamped claude-rules-v1, until Claude reads it.
+    rv = os.path.join(os.path.dirname(os.path.abspath(fixes)), 'claude_reviewed.txt')
+    READ = set(open(rv).read().split()) if os.path.exists(rv) else set()
     F = {}
     for line in open(fixes):
         line = line.strip()
@@ -150,7 +154,7 @@ def main(cat, fixes, out, rep):
             ops_apply(x, ops, 'claude: ' + why, log)
         derive(x, log)
         veg_names(x, log)
-        x['checkedBy'] = 'gate-v1+claude-v1'
+        x['checkedBy'] = 'gate-v1+claude-v1' if (x['id'] in READ or x['id'].startswith('CLD-')) else 'gate-v1+claude-rules-v1'
         assert stricter_or_same(b, snap(x)), x['id']
         if log: report[x['id']] = {'name': x['name'], 'changes': log}
     c['version'] = c['version'] + 1
