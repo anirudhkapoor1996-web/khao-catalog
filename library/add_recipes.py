@@ -3,6 +3,7 @@
 
   python3 library/add_recipes.py library/sources/claude-YYYY-MM-DD.txt [more files]   # add + check + write
   python3 library/add_recipes.py --check                                               # check only
+  python3 library/add_recipes.py --apply-fixes                                         # write claude_fixes.txt changes only
 
 Every dish passes four checks in this order and the strictest answer wins:
   1. Claude's own labels in the source line          (allergens, veg/egg/meat, vegan, Jain, no onion/garlic)
@@ -40,7 +41,14 @@ def weaker(old, new):
     return bad + [m + " dish disappeared" for m in missing]
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--check"]
+    flags = [a for a in sys.argv[1:] if a.startswith("-")]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if set(flags) - {"--check", "--apply-fixes"} or ("--check" in flags and "--apply-fixes" in flags) or (flags and args):
+        sys.exit(__doc__ + "\nUSAGE ERROR: unknown or mixed options %s (nothing written)" % flags)
+    if not flags and not args:
+        sys.exit(__doc__ + "\nUSAGE ERROR: give recipe files, --check or --apply-fixes (nothing written)")
+    for a in args:
+        if not glob.glob(a): sys.exit("FAILED no file matches %s (nothing written)" % a)
     live_path = os.path.join(ROOT, "catalog.json")
     live = json.load(open(live_path, encoding="utf-8"))
     work = tempfile.mkdtemp(prefix="khao-lib-")
@@ -53,6 +61,7 @@ def main():
         new = B.build([p for a in args for p in sorted(glob.glob(a))], names, start)
         cat["recipes"] += new
         print("adding", len(new))
+        if not new: sys.exit("FAILED every recipe in those files is a duplicate or empty (nothing written)")
     json.dump(cat, open(os.path.join(work, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     run([sys.executable, "diet_check.py", "--apply"], work)
     run([sys.executable, "recipe_gate.py", "catalog.json", "--apply"], work)
@@ -63,6 +72,7 @@ def main():
     print(run([sys.executable, "harvest.py", "--selftest"], work).strip().splitlines()[-1][:80])
     out = json.load(open(os.path.join(work, "catalog.json"), encoding="utf-8"))
     R = out["recipes"]
+    for x in R: x["allergens"] = sorted(set(x["allergens"]))   # same set, stable order: a re-run is a true no-op
     ff = H.feed_failures(R)
     if ff: sys.exit("FAILED app feed rules: %s" % ff[:5])
     if len({x["id"] for x in R}) != len(R): sys.exit("FAILED duplicate ids")
@@ -70,9 +80,12 @@ def main():
     if key(R) > key(live["recipes"]): sys.exit("FAILED a new dish repeats an existing name")
     bad = weaker(live["recipes"], R)
     if bad: sys.exit("FAILED weaker labels: %s" % bad[:10])
-    out["version"] = live["version"] + 1
-    if "--check" in sys.argv and not args:
+    if "--check" in flags:
         print("CHECK OK: %d dishes, nothing written" % len(R)); return
+    norm = lambda L: [dict(x, allergens=sorted(set(x["allergens"]))) for x in L]
+    if R == norm(live["recipes"]):
+        print("NO CHANGE: %d dishes, version %d kept, nothing written" % (len(R), live["version"])); return
+    out["version"] = live["version"] + 1
     json.dump(out, open(live_path + ".new", "w"), ensure_ascii=False, separators=(",", ":"))
     os.replace(live_path + ".new", live_path)
     print("WROTE catalog.json: %d dishes, version %d" % (len(R), out["version"]))
