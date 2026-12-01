@@ -19,3 +19,9 @@ recipe_gate.py reads every ingredient of every dish and writes gf, lactoseFree, 
 - `library/sources/`: the Claude-written recipe lines, one file per run.
 
 No checker is perfect, so every dish with a diet or allergen label also shows the "check with the chef or recipe" note in the apps (dl_verify).
+
+### Swipe signals (1 Dec 2026)
+The apps send anonymous daily yes/no counts per dish code (no account, no device id, off switch in the app)
+to the Khao server (`POST /signals`). `library/signals.json` is the last 30 days of totals
+(`GET /signals/summary`), synced into this repo by a job on the Mac. `python3 library/rag.py liked`
+prints what people swipe yes on; the daily Claude extender adds dishes like those plus the thinnest settings.

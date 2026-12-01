@@ -15,7 +15,7 @@ scoring, exactly like Engine.standingHardPass in the iOS app and DietCheck.kt on
   python3 library/rag.py gaps [--min 25]
   python3 library/rag.py near "Jain Paneer Tikka" --ingredients "paneer,capsicum,curd"
 """
-import argparse, json, math, os, re, sys
+import os, argparse, json, math, os, re, sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -141,6 +141,39 @@ def near(recipes, name, ingredients=""):
     return sorted(hits, reverse=True)[:5]
 
 
+def liked(R, path, min_votes=3):
+    """What users swipe yes on (1 Dec 2026): reads library/signals.json, the anonymous
+    per-dish yes/no totals the apps send (synced from GET /signals/summary). Prints the
+    best-liked dishes and the cuisines, kinds and tags they share, so the daily extender
+    can add more dishes like them. Nothing here identifies anyone."""
+    if not os.path.exists(path):
+        print("no signals yet (%s missing): aim at the gaps only" % path); return
+    sig = json.load(open(path))
+    by = {r["id"]: r for r in R}
+    rows = []
+    for d in sig.get("dishes", []):
+        y, n = int(d.get("yes") or 0), int(d.get("no") or 0)
+        if d.get("id") in by and y + n >= min_votes:
+            rows.append(((y + 1) / (y + n + 2), y, n, by[d["id"]]))
+    rows.sort(key=lambda t: (-t[0], -t[1]))
+    print("signals since %s: %d dishes with at least %d swipes" % (sig.get("since", "?"), len(rows), min_votes))
+    if not rows:
+        print("not enough swipes yet: aim at the gaps only"); return
+    top = [t for t in rows if t[0] >= 0.6][:30]
+    from collections import Counter
+    cu, kinds, tags = Counter(), Counter(), Counter()
+    for _, y, n, r in top:
+        cu[r.get("cuisine")] += 1; kinds[r.get("rcat")] += 1; tags.update(r.get("tags", []))
+    print("most liked:")
+    for sc, y, n, r in top[:15]:
+        print("  %.2f  yes %d / no %d  %s | %s | %s" % (sc, y, n, r["name"], r.get("cuisine"), r.get("rcat")))
+    print("liked cuisines:", ", ".join("%s (%d)" % kv for kv in cu.most_common(6)))
+    print("liked kinds:", ", ".join("%s (%d)" % kv for kv in kinds.most_common(6)))
+    print("liked tags:", ", ".join("%s (%d)" % kv for kv in tags.most_common(10)))
+    worst = [t for t in sorted(rows, key=lambda t: (t[0], -t[2])) if t[0] < 0.5][:5]
+    if worst: print("least liked (add fewer like these):", "; ".join("%s (yes %d / no %d)" % (r["name"], y, n) for _, y, n, r in worst))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -155,6 +188,9 @@ def main():
     s.add_argument("-k", type=int, default=10)
     g = sub.add_parser("gaps")
     g.add_argument("--min", type=int, default=25)
+    lk = sub.add_parser("liked")
+    lk.add_argument("--signals", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "signals.json"))
+    lk.add_argument("--min", type=int, default=3)
     n = sub.add_parser("near")
     n.add_argument("name")
     n.add_argument("--ingredients", default="")
@@ -169,6 +205,8 @@ def main():
         print("%d dishes pass these settings; top %d:" % (total, len(out)))
         for r in out:
             print(" ", r["id"], "|", r["name"], "|", r.get("cuisine"), "|", ",".join(r["allergens"]) or "no listed allergens")
+    elif a.cmd == "liked":
+        liked(R, a.signals, a.min)
     elif a.cmd == "gaps":
         for cnt, prof, meal in gaps(R, a.min):
             print("%4d  %-18s %s" % (cnt, prof, {"b": "breakfast", "l": "lunch", "d": "dinner", "s": "snack"}[meal]))
