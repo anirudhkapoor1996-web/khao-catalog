@@ -11,7 +11,7 @@ Every dish passes four checks in this order and the strictest answer wins:
   3. diet_check.py + recipe_gate.py                  (gluten-free, halal, kosher, lactose-free, Jain, allergens)
   4. claude_apply.py                                 (steps words, compound ingredients, Claude's per-dish fixes)
 Then it refuses to write unless: diet_check --verify passes, harvest --selftest passes, the apps' own feed
-rules pass (harvest.feed_failures), ids and names are unique, and NO existing dish got a weaker label.
+rules pass (harvest.feed_failures), every gf/halal/kosher "if" carries a note the apps can show, ids and names are unique, and NO existing dish got a weaker label.
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +74,9 @@ def main():
     R = out["recipes"]
     for x in R: x["allergens"] = sorted(set(x["allergens"]))   # same set, stable order: a re-run is a true no-op
     ff = H.feed_failures(R)
+    import claude_apply as CA
+    si = CA.silent_ifs(R)
+    if si: sys.exit("FAILED an if with no note the apps can show: %s" % si[:10])
     if ff: sys.exit("FAILED app feed rules: %s" % ff[:5])
     if len({x["id"] for x in R}) != len(R): sys.exit("FAILED duplicate ids")
     key = lambda L: sum(1 for _ in L) - len({re.sub(r"[^a-z]", "", x["name"].lower()) for x in L})

@@ -100,6 +100,46 @@ def derive(x, log):
         x['gf'] = 'no'; log.append(('G yes->no', 'gluten listed'))
     if 'dairy' in A and x.get('lactoseFree') == 'yes':
         x['lactoseFree'] = 'if'; log.append(('L yes->if', 'dairy listed'))
+# An "if" the app cannot explain is a silent if: the card shows no "Use X" / "Check: X" note (1 Dec 2026: 8 dishes
+# went gf yes->if here with no reason, and the Android test of the live feed failed). Every if this pass leaves
+# behind must carry a reason the apps read: dietWhy (diet_check's swap) or a checkAlerts line "rule:label:what".
+ALERT_KEY = {'gf': 'gluten', 'halal': 'halal', 'kosher': 'kosher'}
+def has_reason(x, k):
+    if (x.get('dietWhy') or {}).get(k): return True
+    for a in x.get('checkAlerts') or []:
+        p = a.split(':', 2)
+        if len(p) == 3 and p[0] == ALERT_KEY[k] and p[1] in ('maybe', 'label') and p[2].strip(): return True
+    return False
+def silent_ifs(R):
+    return ['%s %s' % (x['id'], k) for x in R for k in ALERT_KEY if x.get(k) == 'if' and not has_reason(x, k)]
+def trigger(x, k):
+    """The ingredient or steps word that made rule k an if, or None."""
+    tag = {'gf': 'G=if', 'halal': 'H=if', 'kosher': 'K=if'}[k]
+    ingt = ' '.join(i['name'] for i in x['ingredients']).lower()
+    for rx, eff in INGR:
+        if tag in eff.split():
+            m = re.search(rx, ingt)
+            if m: return m.group(0)
+    st = re.sub(NOT_FOOD, ' ', re.sub(SAFE_FLOUR, ' ', ' '.join(x.get('steps', [])).lower()))
+    for rx, eff in STEP:
+        if tag in eff.split():
+            m = re.search(rx, st)
+            if m: return m.group(0)
+    return None
+def explain_ifs(x, log):
+    for k in ALERT_KEY:
+        if x.get(k) != 'if' or has_reason(x, k): continue
+        t = trigger(x, k)
+        if k == 'gf':
+            item = {'sambar': 'sambar powder', 'rasam': 'rasam powder', 'bisi bele': 'bisi bele bath powder',
+                    'hing': 'hing', 'asafoetida': 'hing'}.get(t, t) or 'packaged spices'
+            line = 'gluten:label:%s (can carry wheat, read the pack)' % item
+        elif k == 'halal':
+            line = 'halal:maybe:%s (must come from a halal source)' % (t or 'animal ingredients')
+        else:
+            line = 'kosher:maybe:%s (must be kosher-certified)' % (t or 'animal ingredients')
+        x['checkAlerts'] = (x.get('checkAlerts') or []) + [line]
+        log.append(('ALERT ' + line, 'an if needs a note the apps can show'))
 def snap(x):
     return (frozenset(x['allergens']), x['diet'], x['vegan'], x['jain'], x['noOG'], x.get('gf'), x.get('lactoseFree'), x.get('halal'), x.get('kosher'))
 def stricter_or_same(a, b):
@@ -154,9 +194,12 @@ def main(cat, fixes, out, rep):
             ops_apply(x, ops, 'claude: ' + why, log)
         derive(x, log)
         veg_names(x, log)
+        explain_ifs(x, log)
         x['checkedBy'] = 'gate-v1+claude-v1' if (x['id'] in READ or x['id'].startswith('CLD-')) else 'gate-v1+claude-rules-v1'
         assert stricter_or_same(b, snap(x)), x['id']
         if log: report[x['id']] = {'name': x['name'], 'changes': log}
+    left = silent_ifs(R)
+    if left: sys.exit('silent if left (no note the apps can show): %s' % left[:10])
     c['version'] = c['version'] + 1
     json.dump(c, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump(report, open(rep, 'w'), ensure_ascii=False, indent=1)
